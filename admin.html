@@ -4,8 +4,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Moana Resort | Admin Login</title>
   <meta name="theme-color" content="#082c46">
+  <title>Moana Resort | Admin Login</title>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
@@ -42,10 +42,7 @@
       margin-bottom: 32px;
     }
 
-    .logo {
-      font-size: 42px;
-      margin-bottom: 12px;
-    }
+    .logo { font-size: 42px; margin-bottom: 12px; }
 
     h1 {
       margin: 0;
@@ -81,9 +78,7 @@
       font-size: 15px;
     }
 
-    input:focus {
-      border-color: #d9bd87;
-    }
+    input:focus { border-color: #d9bd87; }
 
     button {
       width: 100%;
@@ -149,10 +144,7 @@
         required
       >
 
-      <button id="loginButton" type="submit">
-        Sign In
-      </button>
-
+      <button id="loginButton" type="submit">Sign In</button>
       <div id="message" role="status"></div>
     </form>
 
@@ -195,12 +187,10 @@
 
         if (error) throw error;
 
-        const user = data.user;
-
         const { data: admin, error: adminError } = await db
           .from("moana_admins")
           .select("role")
-          .eq("user_id", user.id)
+          .eq("user_id", data.user.id)
           .maybeSingle();
 
         if (adminError) throw adminError;
@@ -211,13 +201,9 @@
         }
 
         message.style.color = "#c8f2d2";
-        message.textContent =
-          "Login successful! Role: " + admin.role.toUpperCase();
+        message.textContent = "Login successful! Opening dashboard...";
 
-        sessionStorage.setItem("moana_admin_role", admin.role);
-
-        // Dashboard navigation will be added in the next step.
-        button.textContent = "Authenticated";
+        window.location.replace("dashboard.html");
 
       } catch (error) {
         message.style.color = "#ffd6c9";
