@@ -1,0 +1,231 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Moana Resort | Admin Login</title>
+  <meta name="theme-color" content="#082c46">
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      font-family: Arial, sans-serif;
+      color: #f7f4ed;
+      background:
+        radial-gradient(circle at top right, #27647b, transparent 45%),
+        linear-gradient(145deg, #061d32, #0c4059);
+    }
+
+    .login-card {
+      width: 100%;
+      max-width: 420px;
+      padding: 38px 28px;
+      border: 1px solid rgba(255,255,255,.15);
+      border-radius: 22px;
+      background: rgba(255,255,255,.09);
+      box-shadow: 0 20px 60px rgba(0,0,0,.25);
+      backdrop-filter: blur(15px);
+    }
+
+    .brand {
+      text-align: center;
+      margin-bottom: 32px;
+    }
+
+    .logo {
+      font-size: 42px;
+      margin-bottom: 12px;
+    }
+
+    h1 {
+      margin: 0;
+      font-family: Georgia, serif;
+      font-size: 29px;
+      font-weight: normal;
+      letter-spacing: 1px;
+    }
+
+    .subtitle {
+      margin-top: 9px;
+      color: #c4d9df;
+      font-size: 13px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+
+    label {
+      display: block;
+      margin: 18px 0 8px;
+      font-size: 13px;
+      color: #e0e9e9;
+    }
+
+    input {
+      width: 100%;
+      padding: 15px;
+      border: 1px solid rgba(255,255,255,.2);
+      border-radius: 10px;
+      outline: none;
+      background: rgba(0,0,0,.17);
+      color: white;
+      font-size: 15px;
+    }
+
+    input:focus {
+      border-color: #d9bd87;
+    }
+
+    button {
+      width: 100%;
+      margin-top: 25px;
+      padding: 15px;
+      border: 0;
+      border-radius: 10px;
+      background: #d5b77e;
+      color: #102b3c;
+      font-size: 15px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    button:disabled {
+      opacity: .6;
+      cursor: wait;
+    }
+
+    #message {
+      min-height: 22px;
+      margin-top: 18px;
+      text-align: center;
+      font-size: 13px;
+      line-height: 1.5;
+      color: #ffd6c9;
+    }
+
+    .footer {
+      margin-top: 28px;
+      text-align: center;
+      color: #b7cbd1;
+      font-size: 11px;
+      letter-spacing: 1px;
+    }
+  </style>
+</head>
+
+<body>
+  <main class="login-card">
+    <div class="brand">
+      <div class="logo">🌊</div>
+      <h1>Moana Beach Resort</h1>
+      <div class="subtitle">Management Portal</div>
+    </div>
+
+    <form id="loginForm">
+      <label for="email">Email Address</label>
+      <input
+        id="email"
+        type="email"
+        placeholder="Enter your admin email"
+        autocomplete="username"
+        required
+      >
+
+      <label for="password">Password</label>
+      <input
+        id="password"
+        type="password"
+        placeholder="Enter your password"
+        autocomplete="current-password"
+        required
+      >
+
+      <button id="loginButton" type="submit">
+        Sign In
+      </button>
+
+      <div id="message" role="status"></div>
+    </form>
+
+    <div class="footer">
+      MOANA BEACH RESORT · ADMINISTRATION
+    </div>
+  </main>
+
+  <script>
+    const SUPABASE_URL =
+      "https://ttnhdpryztpczfzzbsel.supabase.co";
+
+    const SUPABASE_KEY =
+      "sb_publishable_GOiGUE7XFgh4tr2Y3tVOiw_TxjO1g2f";
+
+    const db = window.supabase.createClient(
+      SUPABASE_URL,
+      SUPABASE_KEY
+    );
+
+    const form = document.getElementById("loginForm");
+    const button = document.getElementById("loginButton");
+    const message = document.getElementById("message");
+
+    form.addEventListener("submit", async function(event) {
+      event.preventDefault();
+
+      button.disabled = true;
+      button.textContent = "Signing in...";
+      message.textContent = "";
+
+      const email = document.getElementById("email").value.trim();
+      const password = document.getElementById("password").value;
+
+      try {
+        const { data, error } = await db.auth.signInWithPassword({
+          email,
+          password
+        });
+
+        if (error) throw error;
+
+        const user = data.user;
+
+        const { data: admin, error: adminError } = await db
+          .from("moana_admins")
+          .select("role")
+          .eq("user_id", user.id)
+          .maybeSingle();
+
+        if (adminError) throw adminError;
+
+        if (!admin || !["owner", "admin"].includes(admin.role)) {
+          await db.auth.signOut();
+          throw new Error("This account is not authorized for the admin portal.");
+        }
+
+        message.style.color = "#c8f2d2";
+        message.textContent =
+          "Login successful! Role: " + admin.role.toUpperCase();
+
+        sessionStorage.setItem("moana_admin_role", admin.role);
+
+        // Dashboard navigation will be added in the next step.
+        button.textContent = "Authenticated";
+
+      } catch (error) {
+        message.style.color = "#ffd6c9";
+        message.textContent = error.message || "Unable to sign in.";
+        button.disabled = false;
+        button.textContent = "Sign In";
+      }
+    });
+  </script>
+</body>
+</html>
